@@ -18,6 +18,7 @@ client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
 # Database and collection
 db = client["FlaskDB"]
 collection = db["students"]
+todo_collection = db["todo_items"]
 
 
 # TASK 1: JSON API Route
@@ -70,7 +71,35 @@ def submit():
             error=str(e)
         )
 
+# TASK 3: To-Do Backend API
+@app.route('/submittodoitem', methods=['POST'])
+def submit_todo_item():
 
+    try:
+        data = request.get_json(silent=True) or request.form
+
+        item_name = data.get('itemName')
+        item_description = data.get('itemDescription')
+
+        if not item_name or not item_description:
+            return jsonify({"error": "Both fields are required"}), 400
+
+        client.admin.command('ping')
+
+        todo_data = {
+            "itemName": item_name,
+            "itemDescription": item_description
+        }
+
+        todo_collection.insert_one(todo_data)
+
+        return jsonify({
+            "message": "To-Do item submitted successfully"
+        }), 201
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+        
 if __name__ == '__main__':
     app.run(debug=True)
 
